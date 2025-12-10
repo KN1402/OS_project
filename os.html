@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAM-OS & NEXUS HUB | Secure Integrated Environment</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* =========================================
+           SHARED & UTILITY STYLES
+           ========================================= */
+        body {
+            transition: background-color 0.5s, color 0.3s;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #454545; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #EF4444; }
+
+        /* Loader Animation */
+        @keyframes rotate-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* =========================================
+           LOGIN THEME (SAM-OS)
+           ========================================= */
+        body.theme-login {
+            background-color: #0A0B1A; /* Deep Space Navy */
+            font-family: 'Inter', sans-serif;
+            color: #E5E7EB;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Animations for Login */
+        @keyframes scan {
+            0% { top: 0; }
+            50% { top: 100%; opacity: 1; }
+            100% { top: 0; opacity: 0; }
+        }
+        @keyframes pulse-cyan {
+            0%, 100% { box-shadow: 0 0 10px rgba(6, 182, 212, 0.4); }
+            50% { box-shadow: 0 0 25px rgba(6, 182, 212, 0.8); }
+        }
+        @keyframes pulse-red {
+            0%, 100% { box-shadow: 0 0 10px rgba(239, 68, 68, 0.4); }
+            50% { box-shadow: 0 0 25px rgba(239, 68, 68, 0.8); }
+        }
+
+        .terminal-window {
+            background-color: rgba(26, 26, 42, 0.8);
+            backdrop-filter: blur(8px);
+            border: 1px solid #3B82F6;
+            box-shadow: 0 0 30px rgba(59, 130, 246, 0.3);
+            max-width: 600px;
+            width: 100%;
+            min-height: 450px;
+            position: relative;
+        }
+
+        /* Login Inputs */
+        .login-input:focus {
+            border-color: #06B6D4 !important;
+            box-shadow: 0 0 5px #06B6D4;
+        }
+
+        /* Scanner Ring */
+        .scanner-ring {
+            width: 100px; height: 100px;
+            border: 2px solid #06B6D4;
+            border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            position: relative; overflow: hidden;
+            animation: pulse-cyan 2s infinite alternate;
+        }
+        .scanner-ring.scanning { animation: pulse-cyan 1.5s infinite alternate; }
+        .scanner-ring.failed {
+            border-color: #EF4444;
+            animation: pulse-red 1.5s infinite alternate;
+        }
+        .scanner-line {
+            position: absolute; width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, #06B6D4, transparent);
+            animation: scan 2s infinite;
+        }
+        .badge-pulse-cyan { animation: pulse-cyan 1s infinite; }
+        .loader {
+            border: 4px solid #3B405A; border-top: 4px solid #06B6D4;
+            border-radius: 50%; width: 20px; height: 20px;
+            animation: rotate-slow 1s linear infinite;
+        }
+        .font-mono-log { font-family: 'Roboto Mono', monospace; }
+
+
+        /* =========================================
+           DASHBOARD THEME (NEXUS HUB)
+           ========================================= */
+        body.theme-dashboard {
+            background-color: #050505; /* Pitch Black */
+            font-family: 'Courier New', Courier, monospace;
+            color: #E5E7EB;
+            display: flex; /* Reset for dashboard layout */
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Light Mode / Peach Theme */
+        body.light-mode {
+            background-color: #FFF7ED; /* Orange-50 */
+            color: #431407; /* Dark Brown */
+        }
+        body.light-mode .protected-console {
+            background-color: #FFFAF0;
+            border-color: #FDBA74;
+            box-shadow: 0 10px 40px rgba(251, 146, 60, 0.2);
+        }
+        body.light-mode nav {
+            background-color: #FFF7ED;
+            border-right-color: #FED7AA;
+        }
+        body.light-mode .nav-link { color: #9A3412; }
+        body.light-mode .nav-link:hover {
+            background-color: #FFEDD5; color: #C2410C;
+        }
+        body.light-mode .nav-link.active {
+            color: #7C2D12; background-color: #FDBA74;
+            border-left-color: #C2410C;
+        }
+        body.light-mode .text-white { color: #431407 !important; }
+        body.light-mode .text-gray-500 { color: #9A3412 !important; }
+        body.light-mode .text-gray-400 { color: #7C2D12 !important; }
+        body.light-mode .text-gray-300 { color: #555 !important; }
+
+        body.light-mode .feature-card {
+            background-color: #FFFFFF;
+            border-color: #FED7AA;
+        }
+        body.light-mode .feature-card:hover {
+            border-color: #F97316;
+            box-shadow: 0 4px 15px rgba(249, 115, 22, 0.2);
+        }
+        body.light-mode input {
+            background-color: #FFF7ED; color: #431407; border-color: #FDBA74;
+        }
+        body.light-mode .border-gray-800,
+        body.light-mode .border-gray-700 {
+            border-color: #FED7AA !important;
+        }
+        body.light-mode .message-bubble.self { background-color: #F97316; }
+        body.light-mode .message-bubble.other { background-color: #FFEDD5; color: #431407; }
+        body.light-mode .profile-icon-lg,
+        body.light-mode .profile-icon-sm {
+             border-color: #FED7AA;
+             background: linear-gradient(135deg, #F97316, #FDBA74);
+        }
+
+        /* Dashboard UI Components */
+        .protected-console {
+            border: 2px solid #991B1B;
+            box-shadow: 0 0 30px rgba(220, 38, 38, 0.15);
+            height: 90vh; width: 95%; max-width: 1400px;
+            display: flex; border-radius: 8px; overflow: hidden;
+            background-color: #0F0F0F;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        .nav-link {
+            transition: all 0.2s; cursor: pointer; color: #9CA3AF;
+            border-left: 3px solid transparent; position: relative;
+        }
+        .nav-link:hover {
+            background-color: rgba(254, 226, 226, 0.05); color: #F87171;
+        }
+        .nav-link.active {
+            background-color: rgba(220, 38, 38, 0.1); color: #FFFFFF;
+            border-left: 3px solid #EF4444; font-weight: 600;
+        }
+        .nav-link.has-unread::after {
+            content: ''; position: absolute; top: 50%; right: 15px;
+            transform: translateY(-50%); width: 8px; height: 8px;
+            background-color: #EF4444; border-radius: 50%;
+            box-shadow: 0 0 5px #EF4444;
+        }
+
+        .feature-card {
+            background-color: #18181b; border: 1px solid #27272a;
+            transition: transform 0.2s;
+        }
+        .feature-card:hover {
+            transform: translateY(-2px); border-color: #EF4444;
+        }
+
+        .profile-icon-lg {
+            width: 80px; height: 80px; border-radius: 50%;
+            background: linear-gradient(135deg, #991B1B, #EF4444);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2.5rem; font-weight: bold; color: white;
+            margin: 0 auto 15px; border: 2px solid #1F2937;
+        }
+        .profile-icon-sm {
+            width: 32px; height: 32px; border-radius: 50%;
+            background: linear-gradient(135deg, #991B1B, #EF4444);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.9rem; font-weight: bold; color: white;
+        }
+
+        .message-bubble {
+            max-width: 75%; padding: 10px 14px; border-radius: 6px;
+            font-size: 0.9rem; line-height: 1.4; margin-bottom: 8px;
+        }
+        .message-bubble.self {
+            background-color: #B91C1C; color: white;
+            margin-left: auto; border-bottom-right-radius: 0;
+        }
+        .message-bubble.other {
+            background-color: #27272a; color: #E5E7EB;
+            margin-right: auto; border-bottom-left-radius: 0;
+        }
+
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .animate-spin-fast { animation: spin 0.5s linear infinite; }
+
+        .toggle-checkbox:checked { right: 0; border-color: #EF4444; }
+        .toggle-checkbox:checked + .toggle-label { background-color: #EF4444; }
+
+        /* Helper for hiding views */
+        .hidden { display: none !important; }
+        .flex { display: flex; }
+    </style>
+</head>
+<body class="theme-login text-gray-100">
+
+    <div id="login-wrapper" class="w-full flex justify-center items-center">
+        <div id="terminal-window" class="terminal-window p-8 rounded-xl shadow-2xl">
+            <header class="flex justify-between items-start mb-6 border-b border-indigo-500/50 pb-3">
+                <h1 class="text-2xl font-extrabold text-indigo-400">SAM-OS: Adaptive MFA Policy</h1>
+                <div id="security-badge" class="px-3 py-1 text-xs font-mono-log rounded-full transition duration-500">
+                    <div class="loader"></div>
+                </div>
+            </header>
+
+            <div id="app-container" class="space-y-6">
+                </div>
+
+            <footer class="mt-8 pt-4 border-t border-gray-700 text-xs font-mono-log">
+                <p class="text-gray-400">$ system_status: <span id="log-message" class="text-gray-500">Awaiting user action...</span></p>
+            </footer>
+        </div>
+    </div>
+
+    <div id="dashboard-wrapper" class="hidden w-full h-full justify-center items-center">
+        <div id="protected-console" class="protected-console">
+
+            <nav class="w-64 flex flex-col border-r border-gray-800 bg-[#0a0a0a]">
+                <div class="p-6 border-b border-gray-800">
+                    <h1 class="text-2xl font-extrabold text-red-600 tracking-wider">NEXUS<span class="text-white">HUB</span></h1>
+                    <p class="text-xs text-gray-500 mt-1">Secure Access Terminal</p>
+                </div>
+
+                <div class="flex-1 overflow-y-auto py-4 space-y-1 px-3">
+                    <a id="nav-dashboard" onclick="routeTo('dashboard')" class="nav-link p-3 rounded-lg flex items-center space-x-3">
+                        <span>📊</span> <span class="font-medium">Dashboard</span>
+                    </a>
+                    <a id="nav-profile" onclick="routeTo('profile')" class="nav-link p-3 rounded-lg flex items-center space-x-3">
+                        <span>👤</span> <span class="font-medium">My Profile</span>
+                    </a>
+                    <a id="nav-messages" onclick="routeTo('messages')" class="nav-link p-3 rounded-lg flex items-center space-x-3">
+                        <span>💬</span> <span class="font-medium">Direct Messages</span>
+                    </a>
+                    <a id="nav-settings" onclick="routeTo('settings')" class="nav-link p-3 rounded-lg flex items-center space-x-3">
+                        <span>⚙️</span> <span class="font-medium">Settings & Appearance</span>
+                    </a>
+
+                    <div class="mt-6 mb-2 px-3 text-xs font-bold text-gray-600 uppercase tracking-wider">System</div>
+
+                    <a id="nav-notifications" onclick="routeTo('notifications')" class="nav-link p-3 rounded-lg flex items-center space-x-3">
+                        <span>🔔</span> <span class="font-medium">Notifications</span>
+                    </a>
+
+                    <a id="nav-security" onclick="routeTo('security')" class="nav-link p-3 rounded-lg flex items-center space-x-3">
+                        <span>🛡️</span> <span class="font-medium">Security</span>
+                    </a>
+                </div>
+
+                <div class="p-4 border-t border-gray-800 bg-[#050505]">
+                    <div class="flex items-center space-x-3 mb-3">
+                        <div id="mini-profile-icon" class="profile-icon-sm">U</div>
+                        <div>
+                            <p id="mini-username" class="text-sm font-bold text-white">User</p>
+                            <p class="text-xs text-green-500">● Secure</p>
+                        </div>
+                    </div>
+                    <button onclick="transitionToLogin()" class="w-full py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded transition uppercase flex items-center justify-center space-x-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                        <span>Log Out</span>
+                    </button>
+                </div>
+            </nav>
+
+            <main class="flex-1 flex flex-col bg-[#0F0F0F] relative transition-colors duration-300">
+
+                <header class="h-16 border-b border-gray-800 flex justify-between items-center px-8 bg-transparent">
+                    <h2 id="page-title" class="text-xl font-bold text-white">Dashboard</h2>
+                    <button onclick="handleRefresh()" class="flex items-center space-x-2 text-sm text-gray-400 hover:text-white transition cursor-pointer">
+                        <svg id="refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        <span>Refresh Data</span>
+                    </button>
+                </header>
+
+                <div id="content-area" class="flex-1 p-8 overflow-y-auto">
+                    <div class="text-gray-500">Loading Interface...</div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <div id="followers-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black bg-opacity-80 backdrop-blur-sm">
+        <div class="w-full max-w-md p-6 rounded-lg border border-red-900 bg-[#18181b] relative shadow-2xl">
+            <button onclick="closeFollowersModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white">✕</button>
+            <h3 class="text-xl font-bold text-white mb-4">Followers List</h3>
+            <div class="space-y-3 max-h-80 overflow-y-auto">
+                <div class="flex items-center justify-between p-2 border-b border-gray-800">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-xs font-bold text-white">S</div>
+                        <span class="text-gray-300">Sarah_Connor</span>
+                    </div>
+                    <span class="text-xs text-green-500">Follows You</span>
+                </div>
+                <div class="flex items-center justify-between p-2 border-b border-gray-800">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-8 h-8 rounded-full bg-green-600 flex items-center justify-center text-xs font-bold text-white">N</div>
+                        <span class="text-gray-300">Neo_Anderson</span>
+                    </div>
+                    <span class="text-xs text-green-500">Follows You</span>
+                </div>
+                <div class="flex items-center justify-between p-2 border-b border-gray-800">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-8 h-8 rounded-full bg-purple-600 flex items-center justify-center text-xs font-bold text-white">T</div>
+                        <span class="text-gray-300">Trinity_X</span>
+                    </div>
+                    <span class="text-xs text-gray-500">Requested</span>
+                </div>
+                <div class="flex items-center justify-between p-2 border-b border-gray-800">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-8 h-8 rounded-full bg-yellow-600 flex items-center justify-center text-xs font-bold text-white">M</div>
+                        <span class="text-gray-300">Morpheus_01</span>
+                    </div>
+                    <span class="text-xs text-green-500">Follows You</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="posts-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black bg-opacity-80 backdrop-blur-sm">
+        <div class="w-full max-w-2xl p-6 rounded-lg border border-red-900 bg-[#18181b] relative shadow-2xl">
+            <button onclick="closePostsModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white">✕</button>
+            <h3 class="text-xl font-bold text-white mb-4">Recent Posts</h3>
+            <div class="space-y-4 max-h-96 overflow-y-auto" id="posts-list-container">
+                </div>
+        </div>
+    </div>
+
+
+    <script>
+        // =================================================================
+        //  GLOBAL TRANSITION LOGIC
+        // =================================================================
+
+        // Transition from Login UI to Dashboard UI
+        function transitionToDashboard(username) {
+            // 1. Hide Login Wrapper
+            document.getElementById('login-wrapper').classList.add('hidden');
+            
+            // 2. Change Body Theme to Dashboard
+            document.body.classList.remove('theme-login');
+            document.body.classList.add('theme-dashboard');
+
+            // 3. Update Dashboard User Data
+            DASH_STATE.user.username = username;
+            
+            // 4. Reset Dashboard State (Ensure Dark Mode Default on login)
+            if (document.body.classList.contains('light-mode')) {
+                toggleTheme(); // Revert to dark if user left it light
+            }
+
+            // 5. Show Dashboard Wrapper
+            document.getElementById('dashboard-wrapper').classList.remove('hidden');
+            document.getElementById('dashboard-wrapper').classList.add('flex'); // Need flex for centering
+
+            // 6. Initialize Dashboard View
+            routeTo('dashboard');
+        }
+
+        // Transition from Dashboard UI to Login UI
+        function transitionToLogin() {
+            // 1. Remove Light Mode if active
+            if (document.body.classList.contains('light-mode')) {
+                document.body.classList.remove('light-mode');
+                DASH_STATE.user.theme = 'dark';
+            }
+
+            // 2. Hide Dashboard
+            document.getElementById('dashboard-wrapper').classList.add('hidden');
+            document.getElementById('dashboard-wrapper').classList.remove('flex');
+
+            // 3. Change Body Theme to Login
+            document.body.classList.remove('theme-dashboard');
+            document.body.classList.add('theme-login');
+
+            // 4. Show Login Wrapper
+            document.getElementById('login-wrapper').classList.remove('hidden');
+
+            // 5. Reset Login State
+            logoutAndResetLogin();
+        }
+
+        // =================================================================
+        //  PART 1 LOGIC: SAM-OS (Login System)
+        // =================================================================
+        
+        const USER_STORAGE_KEY = 'sam_os_users';
+        const LOGIN_STATE = {
+            view: 'main_menu', 
+            loggedInUser: null,
+            tempOtp: null,
+            sessionId: null,
+            securityStatus: 'UNINITIALIZED', 
+            isAuthenticated: false
+        };
+
+        // --- SIMULATED BACKEND ---
+        function hashPassword(password) {
+            let hash = 5381;
+            for (let i = 0; i < password.length; i++) {
+                hash = ((hash << 5) + hash) + password.charCodeAt(i); 
+            }
+            return hash.toString(); 
+        }
+
+        function generateOTP() {
+            return Math.floor(100000 + Math.random() * 900000);
+        }
+        
+        function getUsers() {
+            const data = localStorage.getItem(USER_STORAGE_KEY);
+            return data ? JSON.parse(data) : {};
+        }
+
+        function saveUsers(users) {
+            localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(users));
+        }
+
+        // Contextual Access Policy Engine (CAPE) Simulation
+        function runContextualCheck(username) {
+            return new Promise(resolve => {
+                setTimeout(() => {
+                    const checksPassed = Math.random() > 0.15; // 85% chance
+                    if (checksPassed) {
+                        resolve({ status: 'success', message: 'Context Check Passed: Device Trust & Biometric Scan Verified' });
+                    } else {
+                        resolve({ status: 'error', message: 'Context Check Failed: Geolocation Anomaly or Biometric Mismatch' });
+                    }
+                }, 2500);
+            });
+        }
+
+        // --- LOGIN UI RENDERER ---
+        function updateLog(message, isError = false) {
+            const logElement = document.getElementById('log-message');
+            logElement.textContent = message;
+            logElement.className = isError ? 'text-red-500' : 'text-gray-400';
+        }
+
+        function updateSecurityBadge() {
+            const badge = document.getElementById('security-badge');
+            let text, bgColor, textColor, animationClass = '';
+
+            switch (LOGIN_STATE.securityStatus) {
+                case 'UNINITIALIZED':
+                    text = 'INIT'; bgColor = 'bg-gray-700'; textColor = 'text-gray-300';
+                    break;
+                case 'UNAUTHENTICATED':
+                    text = 'DENIED'; bgColor = 'bg-red-800'; textColor = 'text-white';
+                    break;
+                case 'FACTOR_1_OK':
+                    text = 'PASSWORD OK'; bgColor = 'bg-yellow-600'; textColor = 'text-yellow-100';
+                    break;
+                case 'MFA_COMPLETE':
+                    text = 'MFA PENDING CAPE'; bgColor = 'bg-cyan-700'; textColor = 'text-cyan-100';
+                    animationClass = 'badge-pulse-cyan';
+                    break;
+                case 'CAPE_CHECK_PASS':
+                    text = 'SECURED (3-FACTOR)'; bgColor = 'bg-green-600'; textColor = 'text-white';
+                    animationClass = 'badge-pulse-cyan';
+                    break;
+            }
+            badge.innerHTML = `<span class="${animationClass}">${text}</span>`;
+            badge.className = `px-3 py-1 text-xs rounded-full font-mono-log transition duration-500 ${bgColor} ${textColor}`;
+        }
+        
+        function renderLogin() {
+            const container = document.getElementById('app-container');
+            let htmlContent = '';
+            updateSecurityBadge();
+
+            if (LOGIN_STATE.isAuthenticated) return;
+
+            switch (LOGIN_STATE.view) {
+                case 'main_menu':
+                    htmlContent = `
+                        <div id="main-menu" class="flex flex-col space-y-4">
+                            <button onclick="changeLoginView('register')" class="py-3 bg-gray-700 text-indigo-400 rounded-lg transition hover:bg-gray-600 border border-indigo-500/50 font-bold">
+                                Register New User (Initialize Access)
+                            </button>
+                            <button onclick="changeLoginView('login_step1')" class="py-3 bg-blue-600 text-white rounded-lg transition hover:bg-blue-700 border border-blue-500 font-bold">
+                                Start Secure Login (MFA)
+                            </button>
+                        </div>
+                    `;
+                    break;
+
+                case 'register':
+                    htmlContent = `
+                        <form onsubmit="handleRegister(event)" class="space-y-4">
+                            <h2 class="text-xl text-cyan-400 border-b border-cyan-400/50 pb-2 font-bold">User Enrollment (Factor 1)</h2>
+                            <input type="text" id="reg-username" placeholder="Username" required 
+                                class="login-input w-full p-3 bg-gray-900 border border-indigo-600 rounded-md text-gray-200 focus:ring-cyan-500 font-mono-log">
+                            <input type="password" id="reg-password" placeholder="Password" required
+                                class="login-input w-full p-3 bg-gray-900 border border-indigo-600 rounded-md text-gray-200 focus:ring-cyan-500 font-mono-log">
+                            <button type="submit" class="w-full py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-bold">
+                                ENROLL USER
+                            </button>
+                            <a href="#" onclick="changeLoginView('main_menu')" class="text-xs text-gray-400 block text-center mt-2 hover:text-cyan-400">← Back to Menu</a>
+                        </form>
+                    `;
+                    break;
+
+                case 'login_step1':
+                    htmlContent = `
+                        <form onsubmit="handleLoginStep1(event)" class="space-y-4">
+                            <h2 class="text-xl text-cyan-400 border-b border-cyan-400/50 pb-2 font-bold">Phase I: Knowledge Factor</h2>
+                            <input type="text" id="login-username" placeholder="Username" required 
+                                class="login-input w-full p-3 bg-gray-900 border border-indigo-600 rounded-md text-gray-200 focus:ring-cyan-500 font-mono-log">
+                            <input type="password" id="login-password" placeholder="Password" required
+                                class="login-input w-full p-3 bg-gray-900 border border-indigo-600 rounded-md text-gray-200 focus:ring-cyan-500 font-mono-log">
+                            <button type="submit" class="w-full py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-bold">
+                                VERIFY FACTOR 1
+                            </button>
+                            <a href="#" onclick="changeLoginView('main_menu')" class="text-xs text-gray-400 block text-center mt-2 hover:text-red-400">← Abort Login</a>
+                        </form>
+                    `;
+                    break;
+
+                case 'login_step2':
+                    htmlContent = `
+                        <form onsubmit="handleLoginStep2(event)" class="space-y-4">
+                            <h2 class="text-xl text-cyan-400 border-b border-cyan-400/50 pb-2 font-bold">Phase II: Possession Factor (OTP)</h2>
+                            <p class="text-sm text-gray-400 font-mono-log">Enter the 6-digit code from your trusted device. (SIMULATED OTP: <span class="text-yellow-400 font-bold">${LOGIN_STATE.tempOtp}</span>)</p>
+                            <input type="number" id="otp-input" placeholder="6-digit Code" required minlength="6" maxlength="6"
+                                class="login-input w-full p-3 bg-gray-900 border border-indigo-600 rounded-md text-gray-200 focus:ring-cyan-500 font-mono-log">
+                            <button type="submit" class="w-full py-3 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 transition font-bold">
+                                VERIFY FACTOR 2
+                            </button>
+                        </form>
+                    `;
+                    break;
+
+                case 'login_step3':
+                    htmlContent = `
+                        <div class="space-y-6 flex flex-col items-center">
+                            <h2 class="text-xl text-cyan-400 border-b border-cyan-400/50 pb-2 w-full text-center font-bold">Phase III: CAPE Check (Inherence)</h2>
+                            <div id="scanner-area" class="scanner-ring scanning">
+                                <div class="scanner-line"></div>
+                                <span class="text-xs text-cyan-400 font-mono-log">BIOMETRIC</span>
+                            </div>
+                            <p id="cape-status" class="text-center text-sm text-yellow-400 font-mono-log">Running Contextual Access Policy Check...</p>
+                            <button onclick="handleLoginStep3()" disabled id="step3-button" class="w-full py-3 bg-gray-500 text-white rounded-lg font-bold">
+                                AUTHENTICATING...
+                            </button>
+                        </div>
+                    `;
+                    break;
+            }
+            container.innerHTML = htmlContent;
+            if (LOGIN_STATE.view === 'login_step3') handleLoginStep3();
+        }
+
+        function changeLoginView(view) {
+            LOGIN_STATE.view = view;
+            if (view === 'login_step1') LOGIN_STATE.securityStatus = 'UNAUTHENTICATED';
+            else if (view === 'main_menu') LOGIN_STATE.securityStatus = 'UNINITIALIZED';
+            renderLogin();
+        }
+
+        // --- LOGIN HANDLERS ---
+        async function handleRegister(e) {
+            e.preventDefault();
+            const username = document.getElementById('reg-username').value.trim();
+            const password = document.getElementById('reg-password').value;
+            if (!username || !password) return updateLog("ERROR: Username/password required.", true);
+
+            let users = getUsers();
+            if (users[username]) {
+                updateLog(`ERROR: User '${username}' already exists.`, true);
+                return;
+            }
+
+            const hashedPass = hashPassword(password);
+            users[username] = { hash: hashedPass };
+            saveUsers(users);
+
+            updateLog(`SUCCESS: User ${username} enrolled. Login now.`, false);
+            changeLoginView('main_menu');
+        }
+
+        async function handleLoginStep1(e) {
+            e.preventDefault();
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+            
+            const users = getUsers();
+            const hashedPassInput = hashPassword(password);
+
+            if (!users[username] || users[username].hash !== hashedPassInput) {
+                updateLog("FAIL: Invalid Factor 1 (Password).", true);
+                LOGIN_STATE.securityStatus = 'UNAUTHENTICATED';
+                updateSecurityBadge();
+                return;
+            }
+
+            LOGIN_STATE.loggedInUser = username;
+            LOGIN_STATE.tempOtp = generateOTP();
+            LOGIN_STATE.securityStatus = 'FACTOR_1_OK';
+            updateLog("SUCCESS: Factor 1 Verified. Requesting Possession Factor...", false);
+            changeLoginView('login_step2');
+        }
+
+        async function handleLoginStep2(e) {
+            e.preventDefault();
+            const otpInput = document.getElementById('otp-input').value.trim();
+            const enteredOtp = parseInt(otpInput, 10);
+
+            if (enteredOtp !== LOGIN_STATE.tempOtp) {
+                updateLog("FAIL: Invalid Factor 2 (OTP).", true);
+                LOGIN_STATE.securityStatus = 'UNAUTHENTICATED';
+                updateSecurityBadge();
+                return;
+            }
+            
+            LOGIN_STATE.securityStatus = 'MFA_COMPLETE';
+            updateLog("SUCCESS: MFA Verified (2-Factor). Initiating CAPE Check...", false);
+            changeLoginView('login_step3');
+        }
+
+        async function handleLoginStep3() {
+            const scannerRing = document.getElementById('scanner-area');
+            const statusText = document.getElementById('cape-status');
+            const submitButton = document.getElementById('step3-button');
+            
+            if (!scannerRing || !statusText) return;
+
+            scannerRing.classList.add('scanning');
+            submitButton.textContent = 'AUTHENTICATING...';
+
+            const result = await runContextualCheck(LOGIN_STATE.loggedInUser);
+
+            scannerRing.classList.remove('scanning');
+            submitButton.textContent = 'CAPE CHECK COMPLETE';
+            submitButton.disabled = false;
+            
+            if (result.status === 'success') {
+                scannerRing.classList.remove('failed');
+                scannerRing.classList.add('success');
+                statusText.textContent = 'CAPE SUCCESS: All Policies Passed. Granting Access.';
+                statusText.classList.remove('text-yellow-400');
+                statusText.classList.add('text-green-400');
+                LOGIN_STATE.securityStatus = 'CAPE_CHECK_PASS';
+                updateLog(`FINAL ACCESS: ${result.message}`, false);
+                
+                LOGIN_STATE.isAuthenticated = true;
+                LOGIN_STATE.sessionId = crypto.randomUUID().substring(0, 8).toUpperCase();
+                
+                // *** TRIGGER TRANSITION TO DASHBOARD ***
+                setTimeout(() => transitionToDashboard(LOGIN_STATE.loggedInUser), 1500);
+
+            } else {
+                scannerRing.classList.add('failed');
+                statusText.textContent = `ACCESS DENIED: ${result.message}`;
+                statusText.classList.remove('text-yellow-400');
+                statusText.classList.add('text-red-500');
+                LOGIN_STATE.securityStatus = 'UNAUTHENTICATED';
+                updateLog(`FATAL ERROR: ${result.message}`, true);
+                setTimeout(() => changeLoginView('main_menu'), 3000);
+            }
+        }
+
+        function logoutAndResetLogin() {
+            LOGIN_STATE.isAuthenticated = false;
+            LOGIN_STATE.loggedInUser = null;
+            LOGIN_STATE.tempOtp = null;
+            LOGIN_STATE.sessionId = null;
+            
+            updateLog("Session terminated. Security state reset.", false);
+            changeLoginView('main_menu');
+        }
+
+        // =================================================================
+        //  PART 2 LOGIC: NEXUS HUB (Dashboard System)
+        // =================================================================
+
+        const DASH_STATE = {
+            user: {
+                username: "User", // Will be overwritten by login
+                email: "user@nexus.net",
+                joined: "Nov 2023",
+                tier: "Premium",
+                stats: { followers: 4281, following: 150, posts: 342, reach: "14.2k" },
+                theme: 'dark'
+            },
+            posts: [
+                { title: "Project Alpha Launch", date: "2 hours ago", likes: 120, comments: 45 },
+                { title: "Cybersecurity Trends 2025", date: "Yesterday", likes: 342, comments: 12 },
+                { title: "New Encryption Protocols", date: "3 days ago", likes: 89, comments: 5 },
+                { title: "System Maintenance Log", date: "1 week ago", likes: 56, comments: 2 },
+            ],
+            activityLog: [
+                { time: "10:42 AM", action: "Session Authenticated", type: "success" },
+            ],
+            notifications: [
+                { title: "Welcome", message: "Welcome to Nexus Hub.", time: "10:00 AM", type: "info" }
+            ],
+            unreadNotifications: false,
+            chats: [
+                { id: 'support', name: 'Nexus Support', status: 'online', history: [{sender: 'other', text: 'Welcome to Nexus! How can we help?'}] },
+                { id: 'admin', name: 'SysAdmin', status: 'busy', history: [{sender: 'other', text: 'System maintenance scheduled for tonight.'}] },
+            ],
+            currentChatId: 'support'
+        };
+
+        // --- DASHBOARD HELPERS ---
+        function logActivity(action, type = 'info') {
+            const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            DASH_STATE.activityLog.unshift({ time, action, type });
+            if(DASH_STATE.activityLog.length > 10) DASH_STATE.activityLog.pop();
+            if(currentView === 'dashboard') renderDashboard(document.getElementById('content-area'));
+        }
+
+        function addNotification(title, message, type="info") {
+            const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            DASH_STATE.notifications.unshift({ title, message, time, type });
+            DASH_STATE.unreadNotifications = true;
+            updateSidebar();
+        }
+
+        function updateSidebar() {
+            const initial = DASH_STATE.user.username.charAt(0).toUpperCase();
+            const miniIcon = document.getElementById('mini-profile-icon');
+            const miniName = document.getElementById('mini-username');
+            if(miniIcon) miniIcon.textContent = initial;
+            if(miniName) miniName.textContent = DASH_STATE.user.username;
+
+            const notifLink = document.getElementById('nav-notifications');
+            if (DASH_STATE.unreadNotifications) notifLink.classList.add('has-unread');
+            else notifLink.classList.remove('has-unread');
+        }
+
+        function handleRefresh() {
+            const icon = document.getElementById('refresh-icon');
+            if(icon) icon.classList.add('animate-spin-fast');
+            setTimeout(() => {
+                if(icon) icon.classList.remove('animate-spin-fast');
+                routeTo('dashboard');
+            }, 800);
+        }
+
+        function toggleTheme() {
+            const body = document.body;
+            if (DASH_STATE.user.theme === 'dark') {
+                body.classList.add('light-mode');
+                DASH_STATE.user.theme = 'light';
+            } else {
+                body.classList.remove('light-mode');
+                DASH_STATE.user.theme = 'dark';
+            }
+            if (currentView === 'settings') renderSettings(document.getElementById('content-area'));
+        }
+
+        // Modal Functions
+        function openFollowersModal() {
+            document.getElementById('followers-modal').classList.remove('hidden');
+            document.getElementById('followers-modal').classList.add('flex');
+        }
+        function closeFollowersModal() {
+            document.getElementById('followers-modal').classList.add('hidden');
+            document.getElementById('followers-modal').classList.remove('flex');
+        }
+        function openPostsModal() {
+            const container = document.getElementById('posts-list-container');
+            container.innerHTML = DASH_STATE.posts.map(post => `
+                <div class="p-4 rounded bg-gray-900 border border-gray-700">
+                    <h4 class="font-bold text-white text-lg">${post.title}</h4>
+                    <p class="text-xs text-gray-500 mb-2">${post.date}</p>
+                    <div class="flex space-x-4 text-sm text-gray-400">
+                        <span>❤️ ${post.likes} Likes</span>
+                        <span>💬 ${post.comments} Comments</span>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('posts-modal').classList.remove('hidden');
+            document.getElementById('posts-modal').classList.add('flex');
+        }
+        function closePostsModal() {
+            document.getElementById('posts-modal').classList.add('hidden');
+            document.getElementById('posts-modal').classList.remove('flex');
+        }
+
+        // --- DASHBOARD ROUTING ---
+        let currentView = 'dashboard';
+
+        function routeTo(viewName) {
+            currentView = viewName;
+            const container = document.getElementById('content-area');
+            
+            document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+            const activeLink = document.getElementById(`nav-${viewName}`);
+            if(activeLink) activeLink.classList.add('active');
+            
+            const titleEl = document.getElementById('page-title');
+            if(titleEl) titleEl.textContent = viewName.replace('-', ' ').toUpperCase();
+
+            if (viewName === 'notifications') {
+                DASH_STATE.unreadNotifications = false;
+                updateSidebar();
+            }
+            
+            updateSidebar();
+
+            if (viewName === 'dashboard') renderDashboard(container);
+            else if (viewName === 'profile') renderProfile(container);
+            else if (viewName === 'messages') renderMessages(container);
+            else if (viewName === 'security') renderSecurity(container);
+            else if (viewName === 'notifications') renderNotifications(container);
+            else if (viewName === 'settings') renderSettings(container);
+            else container.innerHTML = `<div class="p-10 text-gray-500">Module [${viewName}] loaded.</div>`;
+        }
+
+        // --- DASHBOARD RENDERERS ---
+
+        function renderDashboard(container) {
+            const stats = DASH_STATE.user.stats;
+            const logHTML = DASH_STATE.activityLog.map(log => {
+                const colorClass = log.type === 'success' ? 'text-green-400' : (log.type === 'alert' ? 'text-red-400' : 'text-gray-400');
+                return `<div class="flex justify-between text-xs py-1 border-b border-gray-800">
+                    <span class="text-gray-500 font-mono">${log.time}</span>
+                    <span class="${colorClass}">${log.action}</span>
+                </div>`;
+            }).join('');
+
+            container.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div onclick="openFollowersModal()" class="feature-card p-6 rounded-lg border-l-4 border-red-600 cursor-pointer hover:bg-gray-900 transition">
+                        <p class="text-gray-400 text-xs uppercase tracking-wide font-bold">Total Followers</p>
+                        <p class="text-3xl font-bold text-white mt-2">${stats.followers}</p>
+                        <p class="text-xs text-blue-400 mt-2">Click to view list</p>
+                    </div>
+                    <div class="feature-card p-6 rounded-lg border-l-4 border-orange-600">
+                        <p class="text-gray-400 text-xs uppercase tracking-wide font-bold">Monthly Reach</p>
+                        <p class="text-3xl font-bold text-white mt-2">${stats.reach}</p>
+                    </div>
+                    <div onclick="openPostsModal()" class="feature-card p-6 rounded-lg border-l-4 border-red-600 cursor-pointer hover:bg-gray-900 transition">
+                        <p class="text-gray-400 text-xs uppercase tracking-wide font-bold">Total Posts</p>
+                        <p class="text-3xl font-bold text-white mt-2">${stats.posts}</p>
+                        <p class="text-xs text-blue-400 mt-2">Click to view recent</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="feature-card p-6 rounded-lg">
+                        <h3 class="text-lg font-bold text-white mb-4 border-b border-gray-800 pb-2">Live Activity Log</h3>
+                        <div class="space-y-2 max-h-64 overflow-y-auto">${logHTML}</div>
+                    </div>
+                    <div class="feature-card p-6 rounded-lg">
+                        <h3 class="text-lg font-bold text-white mb-4">System Status</h3>
+                        <div class="text-sm text-gray-400 space-y-2">
+                            <p class="flex justify-between"><span>Server:</span> <span class="text-green-500">Online</span></p>
+                            <p class="flex justify-between"><span>Security:</span> <span class="text-green-500">Encrypted</span></p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderSettings(container) {
+            const isChecked = DASH_STATE.user.theme === 'light' ? 'checked' : '';
+            container.innerHTML = `
+                <div class="max-w-xl mx-auto feature-card p-8 rounded-xl border border-gray-800">
+                    <h3 class="text-xl font-bold text-white mb-6 border-b border-gray-800 pb-2">Appearance & Settings</h3>
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <p class="text-white font-bold">Peach/Light Mode</p>
+                            <p class="text-xs text-gray-500">Switch between dark and peach themes.</p>
+                        </div>
+                        <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                            <input type="checkbox" name="toggle" id="toggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer" ${isChecked} onclick="toggleTheme()"/>
+                            <label for="toggle" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                        </div>
+                    </div>
+                    <div class="border-t border-gray-800 pt-4">
+                        <p class="text-white font-bold mb-2">Account Preferences</p>
+                        <button class="text-sm text-red-400 hover:text-red-300">Export Data</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderProfile(container) {
+            const initial = DASH_STATE.user.username.charAt(0).toUpperCase();
+            container.innerHTML = `
+                <div class="max-w-xl mx-auto feature-card p-8 rounded-xl text-center mt-6 border border-gray-800">
+                    <div class="profile-icon-lg">${initial}</div>
+                    <h2 class="text-2xl font-bold text-white mb-1">${DASH_STATE.user.username}</h2>
+                    <p class="text-gray-500 mb-6">${DASH_STATE.user.email}</p>
+                    <div class="text-left space-y-4 border-t border-gray-800 pt-6">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Change Display Name</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="input-username" value="${DASH_STATE.user.username}" 
+                                    class="flex-1 bg-black border border-gray-700 rounded p-2 text-white focus:border-red-500 outline-none">
+                                <button onclick="updateUsername()" class="px-4 py-2 bg-red-700 text-white rounded font-bold hover:bg-red-600 transition text-sm">Save</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderSecurity(container) {
+            container.innerHTML = `
+                <div class="max-w-2xl mx-auto space-y-6">
+                    <div class="feature-card p-8 rounded-xl border border-gray-800">
+                        <h3 class="text-xl font-bold text-white mb-6 border-b border-gray-800 pb-2 flex items-center">
+                            <span class="mr-2">🔑</span> Password Management
+                        </h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Current Password</label>
+                                <input type="password" id="current-pass" placeholder="Enter current password" 
+                                    class="w-full bg-black border border-gray-700 rounded p-3 text-white focus:border-red-500 outline-none transition duration-200">
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase mb-1">New Password</label>
+                                    <input type="password" id="new-pass" placeholder="Min 8 characters" 
+                                        class="w-full bg-black border border-gray-700 rounded p-3 text-white focus:border-red-500 outline-none transition duration-200">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Confirm Password</label>
+                                    <input type="password" id="confirm-pass" placeholder="Repeat new password" 
+                                        class="w-full bg-black border border-gray-700 rounded p-3 text-white focus:border-red-500 outline-none transition duration-200">
+                                </div>
+                            </div>
+                            <div class="pt-2">
+                                <button onclick="updatePassword()" class="w-full py-3 bg-red-700 text-white rounded font-bold hover:bg-red-600 transition shadow-lg hover:shadow-red-900/20">
+                                    Update Credentials
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderNotifications(container) {
+            const notifsHTML = DASH_STATE.notifications.map(n => `
+                <div class="p-4 border-b border-gray-800">
+                    <div class="flex justify-between mb-1">
+                        <span class="font-bold text-white">${n.title}</span>
+                        <span class="text-xs text-gray-500">${n.time}</span>
+                    </div>
+                    <p class="text-sm text-gray-400">${n.message}</p>
+                </div>
+            `).join('');
+            container.innerHTML = `
+                <div class="max-w-2xl mx-auto feature-card rounded-xl border border-gray-800 overflow-hidden">
+                    <div class="p-4 bg-gray-900 border-b border-gray-800 font-bold text-white">Recent Alerts</div>
+                    ${notifsHTML}
+                </div>
+            `;
+        }
+
+        function renderMessages(container) {
+            const chat = DASH_STATE.chats.find(c => c.id === DASH_STATE.currentChatId);
+            let messagesHTML = chat.history.map(msg => `
+                <div class="flex ${msg.sender === 'self' ? 'justify-end' : 'justify-start'} mb-3">
+                    <div class="message-bubble ${msg.sender}">${msg.text}</div>
+                </div>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="flex h-full border border-gray-800 rounded-lg overflow-hidden bg-[#18181b]">
+                    <div class="w-1/3 border-r border-gray-800 bg-black flex flex-col">
+                        ${DASH_STATE.chats.map(c => `
+                            <div onclick="switchChat('${c.id}')" class="p-4 border-b border-gray-800 cursor-pointer hover:bg-gray-900 transition ${c.id === DASH_STATE.currentChatId ? 'bg-gray-900 border-l-4 border-red-500' : ''}">
+                                <p class="text-white font-bold text-sm">${c.name}</p>
+                                <p class="text-xs text-gray-500 truncate">${c.history[c.history.length-1].text}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="flex-1 flex flex-col">
+                        <div class="p-4 border-b border-gray-800 bg-[#111] font-bold text-white">${chat.name}</div>
+                        <div id="chat-display" class="flex-1 p-6 overflow-y-auto bg-black">${messagesHTML}</div>
+                        <form onsubmit="sendMessage(event)" class="p-4 bg-[#111] border-t border-gray-800 flex gap-2">
+                            <input type="text" id="msg-input" placeholder="Type message..." autocomplete="off"
+                                class="flex-1 bg-[#222] border-none rounded px-4 text-white focus:ring-1 focus:ring-red-500 outline-none">
+                            <button type="submit" class="bg-red-700 text-white rounded px-4 hover:bg-red-600">Send</button>
+                        </form>
+                    </div>
+                </div>
+            `;
+            setTimeout(() => {
+                const display = document.getElementById('chat-display');
+                if(display) display.scrollTop = display.scrollHeight;
+            }, 50);
+        }
+
+        // --- DASHBOARD ACTIONS ---
+
+        function updateUsername() {
+            const newVal = document.getElementById('input-username').value.trim();
+            if(newVal.length > 2) {
+                const old = DASH_STATE.user.username;
+                DASH_STATE.user.username = newVal;
+                logActivity(`Username changed: ${old} -> ${newVal}`, "success");
+                addNotification("Profile Update", `Username changed from ${old} to ${newVal}.`, "success");
+                updateSidebar(); 
+                renderProfile(document.getElementById('content-area')); 
+                alert("Profile updated!");
+            }
+        }
+
+        function updatePassword() {
+            const current = document.getElementById('current-pass').value;
+            const newPass = document.getElementById('new-pass').value;
+            const confirmPass = document.getElementById('confirm-pass').value;
+            if (!current || !newPass || !confirmPass) { alert("Please fill in all password fields."); return; }
+            if (newPass !== confirmPass) { alert("New passwords do not match!"); return; }
+            if (newPass.length < 8) { alert("Password must be at least 8 characters."); return; }
+            logActivity("Password successfully changed", "success");
+            addNotification("Security Update", "Your account password was updated successfully.", "success");
+            document.getElementById('current-pass').value = '';
+            document.getElementById('new-pass').value = '';
+            document.getElementById('confirm-pass').value = '';
+            alert("Password updated successfully!");
+        }
+
+        function switchChat(id) {
+            DASH_STATE.currentChatId = id;
+            renderMessages(document.getElementById('content-area'));
+        }
+
+        function sendMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('msg-input');
+            const text = input.value.trim();
+            if(!text) return;
+            const chat = DASH_STATE.chats.find(c => c.id === DASH_STATE.currentChatId);
+            chat.history.push({ sender: 'self', text: text });
+            input.value = '';
+            renderMessages(document.getElementById('content-area'));
+            setTimeout(() => {
+                let reply = "Message received.";
+                const lower = text.toLowerCase();
+                if (chat.id === 'support') {
+                    if (lower.includes('password')) reply = "To reset your password, please visit the Security tab and enter a new password.";
+                    else if (lower.includes('help')) reply = "A support ticket has been created for you. We will contact you shortly.";
+                    else reply = "Our team is reviewing your query.";
+                }
+                chat.history.push({ sender: 'other', text: reply });
+                renderMessages(document.getElementById('content-area'));
+            }, 1000);
+        }
+
+        // =================================================================
+        //  INITIALIZATION
+        // =================================================================
+        window.onload = () => {
+            if (typeof crypto.randomUUID === 'undefined') {
+                crypto.randomUUID = () => Math.random().toString(36).substring(2, 10);
+            }
+            // Start at Login Menu
+            changeLoginView('main_menu');
+        };
+
+        // Error Handler
+        window.onerror = function(msg, url, line) {
+            console.error(msg);
+        };
+    </script>
+</body>
+</html>
+
